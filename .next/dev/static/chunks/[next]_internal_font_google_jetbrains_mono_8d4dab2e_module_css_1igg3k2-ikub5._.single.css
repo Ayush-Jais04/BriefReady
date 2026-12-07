@@ -1,0 +1,20 @@
+/* [next]/internal/font/google/jetbrains_mono_8d4dab2e.module.css [app-client] (css) */
+@font-face {
+  font-family: JetBrains Mono Fallback;
+  src: local(Arial);
+  ascent-override: 75.79%;
+  descent-override: 22.29%;
+  line-gap-override: 0.0%;
+  size-adjust: 134.59%;
+}
+
+.jetbrains_mono_8d4dab2e-module__xz2qEq__className {
+  font-family: JetBrains Mono, JetBrains Mono Fallback;
+  font-style: normal;
+}
+
+.jetbrains_mono_8d4dab2e-module__xz2qEq__variable {
+  --font-jetbrains: "JetBrains Mono", "JetBrains Mono Fallback";
+}
+
+/*# sourceMappingURL=%5Bnext%5D_internal_font_google_jetbrains_mono_8d4dab2e_module_css_1igg3k2-ikub5._.single.css.map*/

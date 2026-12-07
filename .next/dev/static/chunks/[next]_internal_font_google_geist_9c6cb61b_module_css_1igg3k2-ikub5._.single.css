@@ -1,0 +1,20 @@
+/* [next]/internal/font/google/geist_9c6cb61b.module.css [app-client] (css) */
+@font-face {
+  font-family: Geist Fallback;
+  src: local(Arial);
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0.0%;
+  size-adjust: 104.76%;
+}
+
+.geist_9c6cb61b-module__8NX9hq__className {
+  font-family: Geist, Geist Fallback;
+  font-style: normal;
+}
+
+.geist_9c6cb61b-module__8NX9hq__variable {
+  --font-geist: "Geist", "Geist Fallback";
+}
+
+/*# sourceMappingURL=%5Bnext%5D_internal_font_google_geist_9c6cb61b_module_css_1igg3k2-ikub5._.single.css.map*/
