@@ -1,6 +1,5 @@
 # BriefReady — Deterministic Project Intake Engine
 
-> **Round 2 Submission Repository**  
 > *Transforming messy, ambiguous client requests into source-cited, structured project briefs with zero unverified assumptions.*
 
 ---
