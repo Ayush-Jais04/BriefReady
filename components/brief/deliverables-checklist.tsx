@@ -1,8 +1,9 @@
 import { Checkbox } from '@/components/ui/checkbox'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { BriefItem, Citation } from '@/lib/brief/types'
 import { CitationQuote } from './citation-quote'
-import { StatusBadge } from './status-badge'
+import { NeedsReviewBadge, StatusBadge } from './status-badge'
 
 interface DeliverablesChecklistProps {
   items: BriefItem[]
@@ -79,8 +80,32 @@ export function DeliverablesChecklist({ items, checked, activeItemId, onToggle, 
                       Action Required
                     </span>
                   )}
-                  <StatusBadge status={item.status} className="ml-auto" />
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                    {item.needsReview && (
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <span
+                              tabIndex={0}
+                              className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <NeedsReviewBadge />
+                            </span>
+                          }
+                        />
+                        <TooltipContent side="top" className="max-w-72">
+                          <span>{item.crossCheckNote ?? 'Cross-check mismatch detected — please verify against the source text.'}</span>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                    <StatusBadge status={item.status} />
+                  </div>
                 </div>
+                {item.needsReview && item.crossCheckNote && (
+                  <p className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs leading-5 text-amber-200">
+                    {item.crossCheckNote}
+                  </p>
+                )}
                 {item.citation && !value && (
                   <CitationQuote citation={item.citation} tone="unclear" onSelect={() => onCite(item, item.citation!)} />
                 )}

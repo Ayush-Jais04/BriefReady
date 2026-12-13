@@ -3,14 +3,20 @@
 import { useEffect, useRef } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { BriefAnalysis, BriefItem, Citation, ClientQuestion } from '@/lib/brief/types'
+import type { ChangeLogEntry } from '@/types/brief'
 import { BriefOverview } from './brief-overview'
+import { ChangeLog } from './change-log'
 import { ClientQuestions } from './client-questions'
 import { DeliverablesChecklist } from './deliverables-checklist'
 import { EmailDialog } from './email-dialog'
+import { ReplyDialog } from './reply-dialog'
 import type { ActiveTarget, StudioTab } from './brief-studio'
 
 interface StudioPanelProps {
   analysis: BriefAnalysis
+  changeLog: ChangeLogEntry[]
+  isMerging: boolean
+  mergeError: string | null
   tab: StudioTab
   onTabChange: (tab: StudioTab) => void
   active: ActiveTarget | null
@@ -21,6 +27,7 @@ interface StudioPanelProps {
   onToggleCheck: (id: string, value: boolean) => void
   onToggleQuestion: (id: string, include: boolean) => void
   onCite: (citation: Citation, itemId: string | null, questionId: string | null) => void
+  onMergeReply: (replyText: string) => Promise<void>
 }
 
 function CountBadge({ value }: { value: number }) {
@@ -75,10 +82,21 @@ export function StudioPanel(props: StudioPanelProps) {
             <TabsTrigger value="questions" className="gap-1.5 text-xs">
               Client Q&amp;A <CountBadge value={analysis.questions.length} />
             </TabsTrigger>
+            <TabsTrigger value="changelog" className="gap-1.5 text-xs">
+              Change Log <CountBadge value={props.changeLog.length} />
+            </TabsTrigger>
           </TabsList>
-          {tab === 'questions' && analysis.questions.length > 0 && (
-            <EmailDialog email={email} count={includedCount} />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <ReplyDialog
+              disabled={analysis.items.length === 0}
+              isMerging={props.isMerging}
+              mergeError={props.mergeError}
+              onMerge={props.onMergeReply}
+            />
+            {tab === 'questions' && analysis.questions.length > 0 && (
+              <EmailDialog email={email} count={includedCount} />
+            )}
+          </div>
         </div>
 
         <div ref={scrollRef} className="thin-scroll min-h-80 flex-1 overflow-y-auto p-5">
@@ -97,12 +115,15 @@ export function StudioPanel(props: StudioPanelProps) {
           <TabsContent value="questions">
             <ClientQuestions
               questions={analysis.questions}
-            isEmpty={analysis.items.length === 0}
+              isEmpty={analysis.items.length === 0}
               excluded={excluded}
               activeQuestionId={active?.questionId ?? null}
               onToggle={props.onToggleQuestion}
               onCite={onQuestionCite}
             />
+          </TabsContent>
+          <TabsContent value="changelog">
+            <ChangeLog entries={props.changeLog} />
           </TabsContent>
         </div>
       </Tabs>

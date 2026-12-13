@@ -1,4 +1,4 @@
-import { HelpCircle } from 'lucide-react'
+import { AlertOctagon, HelpCircle } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { PRIORITY_META } from '@/lib/brief/export'
@@ -44,7 +44,9 @@ export function ClientQuestions({
   return (
     <div className="flex flex-col gap-5">
       {([1, 2, 3] as Priority[]).map((p) => {
-        const group = questions.filter((q) => q.priority === p)
+        const group = questions
+          .filter((q) => q.priority === p)
+          .sort((a, b) => Number(Boolean(b.isConflict)) - Number(Boolean(a.isConflict)))
         if (!group.length) return null
         return (
           <section key={p} aria-labelledby={`priority-${p}`} className="flex flex-col gap-2">
@@ -69,7 +71,22 @@ export function ClientQuestions({
                       q.id === activeQuestionId && 'border-ring bg-secondary/50',
                     )}
                   >
-                    <p className="text-pretty text-sm leading-6">{q.question}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-pretty text-sm leading-6">{q.question}</p>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {q.resolvedByReply && (
+                          <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-300/90">
+                            Resolved via Reply
+                          </span>
+                        )}
+                        {q.isConflict && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-orange-800/60 bg-orange-950/40 px-2 py-0.5 text-xs font-medium text-orange-400">
+                            <AlertOctagon className="size-3 text-orange-400" aria-hidden="true" />
+                            Conflict
+                          </span>
+                        )}
+                      </div>
+                    </div>
                     {q.trigger ? (
                       <CitationQuote citation={q.trigger} onSelect={() => onCite(q, q.trigger!)} />
                     ) : (

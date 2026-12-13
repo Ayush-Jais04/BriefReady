@@ -2,6 +2,8 @@ import type {
   BriefItem,
   CategoryKey,
   ClientQuestion,
+  ConflictPair,
+  DataSource,
   ItemStatus,
   ParsingResult,
   QuestionPriority,
@@ -22,9 +24,10 @@ const CATEGORIES: readonly CategoryKey[] = [
   'vague_terms',
 ]
 
-const STATUSES: readonly ItemStatus[] = ['confirmed', 'unclear', 'missing']
+const STATUSES: readonly ItemStatus[] = ['confirmed', 'unclear', 'missing', 'conflict']
 const RISKS: readonly RiskLevel[] = ['high', 'medium', 'low']
 const PRIORITIES: readonly QuestionPriority[] = [1, 2, 3]
+const SOURCES: readonly DataSource[] = ['gemini', 'local', 'merged']
 
 const MAX_ID = 120
 const MAX_LABEL = 200
@@ -79,6 +82,10 @@ function isRisk(value: unknown): value is RiskLevel {
 
 function isPriority(value: unknown): value is QuestionPriority {
   return typeof value === 'number' && (PRIORITIES as readonly number[]).includes(value)
+}
+
+function isSource(value: unknown): value is DataSource {
+  return typeof value === 'string' && (SOURCES as readonly string[]).includes(value)
 }
 
 function escapeRegExp(value: string): string {
@@ -240,6 +247,9 @@ function invalidateItem(item: BriefItem): BriefItem {
     citation: null,
     riskLevel: item.riskLevel ?? null,
     reasoning: withInvalidReason(item.reasoning),
+    ...(item.needsReview ? { needsReview: true } : {}),
+    ...(item.crossCheckNote ? { crossCheckNote: item.crossCheckNote } : {}),
+    ...(item.source ? { source: item.source } : {}),
   }
 }
 
@@ -249,6 +259,20 @@ function readSpan(value: unknown): SpanOffset | null {
   const start = typeof value.start === 'number' && Number.isFinite(value.start) ? Math.trunc(value.start) : Number.NaN
   const end = typeof value.end === 'number' && Number.isFinite(value.end) ? Math.trunc(value.end) : Number.NaN
   return { start, end, text: value.text }
+}
+
+function sanitizeConflictPair(rawText: string, value: unknown): ConflictPair | null {
+  if (!isRecord(value)) return null
+  const rawA = readSpan(value.quoteA)
+  const rawB = readSpan(value.quoteB)
+  const quoteA = recoverSpan(rawText, rawA)
+  const quoteB = recoverSpan(rawText, rawB)
+  if (!quoteA || !quoteB) return null
+  const reason =
+    typeof value.reason === 'string' && value.reason.trim().length > 0
+      ? clip(value.reason.trim(), MAX_REASON)
+      : 'These two requirements conflict and need clarification.'
+  return { quoteA, quoteB, reason }
 }
 
 function sanitizeItem(rawText: string, value: unknown, index: number, used: Set<string>): BriefItem | null {
@@ -267,6 +291,14 @@ function sanitizeItem(rawText: string, value: unknown, index: number, used: Set<
   const statedValue =
     typeof value.value === 'string' ? clip(value.value.trim(), MAX_VALUE) || null : value.value === null ? null : null
 
+  const needsReview = value.needsReview === true ? true : undefined
+  const crossCheckNote =
+    typeof value.crossCheckNote === 'string' && value.crossCheckNote.trim().length > 0
+      ? clip(value.crossCheckNote.trim(), MAX_REASON)
+      : undefined
+  const source = isSource(value.source) ? value.source : undefined
+  const citationSource = value.citationSource === 'reply' ? 'reply' : value.citationSource === 'initial' ? 'initial' : undefined
+
   const draft: BriefItem = {
     id,
     category: value.category,
@@ -276,6 +308,33 @@ function sanitizeItem(rawText: string, value: unknown, index: number, used: Set<
     citation: readSpan(value.citation),
     riskLevel,
     ...(reasoning ? { reasoning } : {}),
+    ...(needsReview ? { needsReview } : {}),
+    ...(crossCheckNote ? { crossCheckNote } : {}),
+    ...(source ? { source } : {}),
+    ...(citationSource ? { citationSource } : {}),
+  }
+
+  if (draft.status === 'conflict') {
+    const conflictPair = sanitizeConflictPair(rawText, value.conflictPair)
+    const citation = recoverSpan(rawText, draft.citation) ?? conflictPair?.quoteA ?? null
+    if (!conflictPair) {
+      if (!citation) {
+        return invalidateItem(draft)
+      }
+      return {
+        ...draft,
+        status: 'unclear',
+        citation,
+        conflictPair: null,
+        reasoning: withInvalidReason(draft.reasoning),
+      }
+    }
+    return {
+      ...draft,
+      citation,
+      conflictPair,
+      value: draft.value,
+    }
   }
 
   const citation = recoverSpan(rawText, draft.citation)
@@ -332,13 +391,15 @@ function sanitizeQuestion(rawText: string, value: unknown, index: number, used: 
     id: uniqueId(cleanId(value.id, `q-${index + 1}`), used),
     priority: isPriority(value.priority) ? value.priority : 3,
     category: isCategory(value.category) ? value.category : 'vague_terms',
-    triggerPhrase: recovered ? recovered.text : '',
+    triggerPhrase: recovered ? recovered.text : trigger.trim().slice(0, MAX_LABEL),
     questionText: clip(value.questionText.trim(), MAX_QUESTION),
     impactExplanation:
       typeof value.impactExplanation === 'string' && value.impactExplanation.trim().length > 0
         ? clip(value.impactExplanation.trim(), MAX_QUESTION)
         : 'The estimate stays provisional until this is answered.',
     includedInEmail: typeof value.includedInEmail === 'boolean' ? value.includedInEmail : true,
+    ...(value.isConflict === true ? { isConflict: true } : {}),
+    ...(value.resolvedByReply === true ? { resolvedByReply: true } : {}),
   }
 }
 
@@ -373,7 +434,17 @@ export function sanitizeParsingResult(result: ParsingResult): ParsingResult {
     .map((question, index) => sanitizeQuestion(rawText, question, index, questionIds))
     .filter((question): question is ClientQuestion => question !== null)
 
-  return { rawText, items, vagueTerms, questions }
+  const source = isSource(result.source) ? result.source : undefined
+  const isFallbackMode = typeof result.isFallbackMode === 'boolean' ? result.isFallbackMode : undefined
+
+  return {
+    rawText,
+    items,
+    vagueTerms,
+    questions,
+    ...(source ? { source } : {}),
+    ...(isFallbackMode !== undefined ? { isFallbackMode } : {}),
+  }
 }
 
 /**
@@ -390,6 +461,8 @@ export function parseUntrustedResult(value: unknown, rawText: string): ParsingRe
     items: Array.isArray(record.items) ? (record.items as BriefItem[]) : [],
     vagueTerms: Array.isArray(record.vagueTerms) ? (record.vagueTerms as VagueTerm[]) : [],
     questions: Array.isArray(record.questions) ? (record.questions as ClientQuestion[]) : [],
+    ...(isSource(record.source) ? { source: record.source } : {}),
+    ...(typeof record.isFallbackMode === 'boolean' ? { isFallbackMode: record.isFallbackMode } : {}),
   }
   return sanitizeParsingResult(draft)
 }

@@ -1,4 +1,4 @@
-export type Status = 'confirmed' | 'unclear' | 'missing'
+export type Status = 'confirmed' | 'unclear' | 'missing' | 'conflict'
 
 export type Risk = 'high' | 'medium' | 'low'
 
@@ -24,6 +24,12 @@ export interface Citation {
   span: SpanOffset
 }
 
+export interface ConflictPair {
+  quoteA: Citation
+  quoteB: Citation
+  reason: string
+}
+
 export interface BriefItem {
   id: string
   section: SectionId
@@ -32,11 +38,16 @@ export interface BriefItem {
   value: string | null
   status: Status
   citation: Citation | null
+  conflictPair?: ConflictPair | null
   vagueTermIds: string[]
   /** Short explanation of why an item is unclear. */
   note?: string
   /** True for items that count as a deliverable on the checklist. */
   deliverable: boolean
+  needsReview?: boolean
+  crossCheckNote?: string
+  source?: 'gemini' | 'local' | 'merged'
+  citationSource?: 'initial' | 'reply'
 }
 
 export type VagueKind =
@@ -56,6 +67,7 @@ export interface VagueTerm {
   kind: VagueKind
   risk: Risk
   span: SpanOffset
+  explanation?: string
 }
 
 export interface ClientQuestion {
@@ -66,6 +78,9 @@ export interface ClientQuestion {
   vagueTermId: string | null
   /** Phrase in the request that triggered the question. `null` when nothing was mentioned. */
   trigger: Citation | null
+  isConflict?: boolean
+  resolvedByReply?: boolean
+  includedInEmail?: boolean
 }
 
 export interface BriefSection {
@@ -81,4 +96,6 @@ export interface BriefAnalysis {
   vagueTerms: VagueTerm[]
   questions: ClientQuestion[]
   counts: Record<Status, number>
+  source?: 'gemini' | 'local' | 'merged'
+  isFallbackMode?: boolean
 }

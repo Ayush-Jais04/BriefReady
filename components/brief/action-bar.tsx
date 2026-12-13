@@ -27,8 +27,8 @@ export function ActionBar({ counts, markdown, email, fileName, hasContent }: Act
 
   return (
     <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/80 px-5 py-3 backdrop-blur-xl">
-      <p className="flex items-center gap-3 text-sm" aria-live="polite">
-        {(['confirmed', 'unclear', 'missing'] as Status[]).map((s, i) => (
+      <p className="flex flex-wrap items-center gap-3 text-sm" aria-live="polite">
+        {(['confirmed', 'unclear', 'conflict', 'missing'] as Status[]).map((s, i) => (
           <span key={s} className="flex items-center gap-1.5">
             {i > 0 && <span className="text-muted-foreground" aria-hidden="true">•</span>}
             <span className={cn('size-1.5 rounded-full', STATUS_STYLES[s].dot)} aria-hidden="true" />

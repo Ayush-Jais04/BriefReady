@@ -657,7 +657,7 @@ export function analyzeRequest(rawText: string): BriefAnalysis {
     items: items.filter((it) => it.section === id),
   }))
 
-  const counts: Record<Status, number> = { confirmed: 0, unclear: 0, missing: 0 }
+  const counts: Record<Status, number> = { confirmed: 0, unclear: 0, conflict: 0, missing: 0 }
   for (const it of items) counts[it.status]++
 
   return { sections, items, vagueTerms, questions: dedupedQuestions, counts }
