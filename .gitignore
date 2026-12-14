@@ -1,3 +1,27 @@
 #local env files
 .env.local
 node_modules
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Production
+build/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# macOS
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo
